@@ -244,6 +244,14 @@ Feel free to open an issue or submit a pull request.
 
 ---
 
+## AI-Assisted Development
+
+Built with an AI coding agent as the execution layer, working from specs I
+write and reviewing every change before it ships. Architecture and design
+decisions are mine.
+
+---
+
 ## License
 
 [MIT](LICENSE)
