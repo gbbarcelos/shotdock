@@ -774,7 +774,7 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
                     "-t",
                     "3000",
                     "Recording Stopped",
-                    "Saved to Videos/Recordings",
+                    &format!("Saved to {}", config.video_dir),
                 ])
                 .spawn();
         }
@@ -792,7 +792,7 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
                 "-t",
                 "3000",
                 "Recording Stopped",
-                "Saved to Videos/Recordings",
+                &format!("Saved to {}", config.video_dir),
             ])
             .spawn();
         return;
@@ -807,9 +807,9 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
     if check_rec.map(|o| o.status.success()).unwrap_or(false) {
         let now = Local::now();
         let filename = now.format("%Y%m%d_%Hh%Mm%Ss_recording.mp4").to_string();
-        let videos_dir = std::env::var("HOME").unwrap_or_default() + "/Videos/Recordings";
+        let videos_dir = shellexpand(&config.video_dir);
         let _ = fs::create_dir_all(&videos_dir);
-        let save_file = format!("{}/{}", videos_dir, filename);
+        let save_file = videos_dir.join(&filename).to_string_lossy().into_owned();
 
         let mut cmd = Command::new("wf-recorder");
         cmd.arg("-y");

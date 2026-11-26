@@ -17,7 +17,10 @@ The configuration file is located at `~/.config/shotdock/config.json`:
   "editor": null,
   "ocr_lang": "eng",
   "studio_quality": true,
-  "record_fps": 60
+  "record_fps": 60,
+  "record_system_audio": true,
+  "record_microphone": false,
+  "video_dir": "~/Videos/Recordings"
 }
 ```
 
@@ -41,6 +44,9 @@ The configuration file is located at `~/.config/shotdock/config.json`:
 - `ocr_lang` (string): Tesseract OCR language model code. Default `"eng"`.
 - `studio_quality` (boolean): Enable 60 FPS visually lossless H.264 recording profile (CRF 18). Default `true`.
 - `record_fps` (number): Target framerate for video recording. Default `60`.
+- `record_system_audio` (boolean): Record system audio (default output monitor) with screen recordings. Default `true`.
+- `record_microphone` (boolean): Record the default microphone with screen recordings. Default `false`.
+- `video_dir` (string): Directory path for saved screen recordings (supports `~/`). Default `~/Videos/Recordings`.
 
 ---
 

@@ -70,10 +70,18 @@ pub struct Config {
     pub record_system_audio: bool,
     #[serde(default)]
     pub record_microphone: bool,
+    #[serde(default = "default_video_dir")]
+    pub video_dir: String,
 }
 
 fn default_fps() -> u32 {
     60
+}
+
+fn default_video_dir() -> String {
+    let videos_dir = std::env::var("XDG_VIDEOS_DIR")
+        .unwrap_or_else(|_| format!("{}/Videos", std::env::var("HOME").unwrap_or_default()));
+    format!("{}/Recordings", videos_dir)
 }
 
 impl Default for Config {
@@ -99,6 +107,7 @@ impl Default for Config {
             freeze: false,
             record_system_audio: true,
             record_microphone: false,
+            video_dir: default_video_dir(),
         }
     }
 }
@@ -145,6 +154,7 @@ mod tests {
         assert_eq!(conf.canvas_theme, CanvasTheme::Transparent);
         assert!(conf.record_system_audio);
         assert!(!conf.record_microphone);
+        assert!(conf.video_dir.ends_with("/Recordings"));
     }
 
     #[test]
