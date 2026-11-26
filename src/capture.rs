@@ -608,18 +608,109 @@ fn select_recording_target(is_area: bool) -> Option<RecordTarget> {
     }
 }
 
-/// Returns the monitor source of the default audio output (what you hear),
-/// e.g. `alsa_output.pci-0000_00_1f.3.analog-stereo.monitor`.
-fn system_audio_monitor() -> Option<String> {
-    let output = Command::new("pactl").arg("get-default-sink").output().ok()?;
+const AUDIO_MIX_SINK: &str = "shotdock_mix";
+const AUDIO_MODULES_FILE: &str = "audio_modules.txt";
+
+fn pactl_stdout(args: &[&str]) -> Option<String> {
+    let output = Command::new("pactl").args(args).output().ok()?;
     if !output.status.success() {
         return None;
     }
-    let sink = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if sink.is_empty() {
-        return None;
+    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if text.is_empty() { None } else { Some(text) }
+}
+
+/// Monitor source of the default audio output (what you hear).
+fn system_audio_monitor() -> Option<String> {
+    pactl_stdout(&["get-default-sink"]).map(|sink| format!("{}.monitor", sink))
+}
+
+/// Default audio input (microphone).
+fn microphone_source() -> Option<String> {
+    pactl_stdout(&["get-default-source"])
+}
+
+/// Resolves the audio device wf-recorder should capture from, based on the
+/// config. Recording both system audio and the microphone needs a temporary
+/// virtual sink that mixes the two, since wf-recorder takes a single device.
+/// Returns Err(()) when audio was requested but could not be set up.
+fn prepare_audio_source(
+    config: &Config,
+    runtime_dir: &std::path::Path,
+) -> Result<Option<String>, ()> {
+    match (config.record_system_audio, config.record_microphone) {
+        (false, false) => Ok(None),
+        (true, false) => system_audio_monitor().map(Some).ok_or(()),
+        (false, true) => microphone_source().map(Some).ok_or(()),
+        (true, true) => create_audio_mix(runtime_dir).map(Some).ok_or(()),
     }
-    Some(format!("{}.monitor", sink))
+}
+
+fn create_audio_mix(runtime_dir: &std::path::Path) -> Option<String> {
+    // Remove leftovers from a recording that did not stop cleanly
+    cleanup_audio_mix(runtime_dir);
+
+    let monitor = system_audio_monitor()?;
+    let mic = microphone_source()?;
+    let modules_file = runtime_dir.join(AUDIO_MODULES_FILE);
+    let mut ids: Vec<String> = Vec::new();
+
+    let steps: [Vec<String>; 3] = [
+        vec![
+            "module-null-sink".into(),
+            format!("sink_name={}", AUDIO_MIX_SINK),
+            "sink_properties=device.description=shotdock-mix".into(),
+        ],
+        vec![
+            "module-loopback".into(),
+            format!("source={}", monitor),
+            format!("sink={}", AUDIO_MIX_SINK),
+            "source_dont_move=true".into(),
+            "sink_dont_move=true".into(),
+            "latency_msec=20".into(),
+        ],
+        vec![
+            "module-loopback".into(),
+            format!("source={}", mic),
+            format!("sink={}", AUDIO_MIX_SINK),
+            "source_dont_move=true".into(),
+            "sink_dont_move=true".into(),
+            "latency_msec=20".into(),
+        ],
+    ];
+
+    for step in &steps {
+        let mut args = vec!["load-module"];
+        args.extend(step.iter().map(String::as_str));
+        match pactl_stdout(&args) {
+            Some(id) => {
+                ids.push(id);
+                let _ = fs::write(&modules_file, ids.join("\n"));
+            }
+            None => {
+                cleanup_audio_mix(runtime_dir);
+                return None;
+            }
+        }
+    }
+
+    Some(format!("{}.monitor", AUDIO_MIX_SINK))
+}
+
+/// Unloads the virtual mixing sink and loopbacks created for a recording.
+fn cleanup_audio_mix(runtime_dir: &std::path::Path) {
+    let modules_file = runtime_dir.join(AUDIO_MODULES_FILE);
+    if let Ok(content) = fs::read_to_string(&modules_file) {
+        for id in content
+            .lines()
+            .rev()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+        {
+            let _ = Command::new("pactl").args(["unload-module", id]).output();
+        }
+    }
+    let _ = fs::remove_file(&modules_file);
 }
 
 fn toggle_screen_recording(is_area: bool, config: &Config) {
@@ -642,6 +733,7 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
             }
         }
         let _ = fs::remove_file(&pid_file);
+        cleanup_audio_mix(&runtime_dir);
 
         let target_file = fs::read_to_string(&file_track).unwrap_or_default();
         let _ = fs::remove_file(&file_track);
@@ -692,6 +784,7 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
     if runtime::is_user_process_running("wf-recorder") {
         runtime::pkill_user_process("wf-recorder", "-INT");
         thread::sleep(Duration::from_millis(300));
+        cleanup_audio_mix(&runtime_dir);
         let _ = Command::new("notify-send")
             .args([
                 "-a",
@@ -739,23 +832,22 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
             ]);
         }
 
-        if config.record_system_audio {
-            match system_audio_monitor() {
-                Some(monitor) => {
-                    cmd.arg(format!("--audio={}", monitor));
-                }
-                None => {
-                    let _ = Command::new("notify-send")
-                        .args([
-                            "-a",
-                            "shotdock",
-                            "-t",
-                            "3000",
-                            "System Audio Unavailable",
-                            "Could not find the default audio output (pactl). Recording video only.",
-                        ])
-                        .spawn();
-                }
+        match prepare_audio_source(config, &runtime_dir) {
+            Ok(Some(device)) => {
+                cmd.arg(format!("--audio={}", device));
+            }
+            Ok(None) => {}
+            Err(()) => {
+                let _ = Command::new("notify-send")
+                    .args([
+                        "-a",
+                        "shotdock",
+                        "-t",
+                        "3000",
+                        "Audio Unavailable",
+                        "Could not set up audio capture (pactl). Recording video only.",
+                    ])
+                    .spawn();
             }
         }
 
@@ -783,6 +875,8 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
                     "Run shotdock -r again to stop.",
                 ])
                 .spawn();
+        } else {
+            cleanup_audio_mix(&runtime_dir);
         }
     } else {
         let _ = Command::new("notify-send")

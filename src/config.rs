@@ -68,6 +68,8 @@ pub struct Config {
     pub freeze: bool,
     #[serde(default = "default_true")]
     pub record_system_audio: bool,
+    #[serde(default)]
+    pub record_microphone: bool,
 }
 
 fn default_fps() -> u32 {
@@ -96,6 +98,7 @@ impl Default for Config {
             record_fps: 60,
             freeze: false,
             record_system_audio: true,
+            record_microphone: false,
         }
     }
 }
@@ -141,6 +144,7 @@ mod tests {
         assert_eq!(conf.record_fps, 60);
         assert_eq!(conf.canvas_theme, CanvasTheme::Transparent);
         assert!(conf.record_system_audio);
+        assert!(!conf.record_microphone);
     }
 
     #[test]

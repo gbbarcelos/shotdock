@@ -256,6 +256,17 @@ pub fn build_ui(app: &Application) {
     }
     pop_content.append(&chk_audio);
 
+    let chk_mic = CheckButton::with_label("Record Microphone");
+    chk_mic.set_active(config.borrow().record_microphone);
+    {
+        let config = config.clone();
+        chk_mic.connect_toggled(move |btn| {
+            config.borrow_mut().record_microphone = btn.is_active();
+            config.borrow().save();
+        });
+    }
+    pop_content.append(&chk_mic);
+
     let lbl_canvas = Label::builder()
         .label("CANVAS BACKGROUND")
         .xalign(0.0)
