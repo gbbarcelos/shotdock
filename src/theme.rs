@@ -189,13 +189,27 @@ separator {{
     margin: 4px 4px;
 }}
 
-.options-popover {{
+/* GTK4 draws a popover's surface on its `contents` and `arrow` child nodes,
+   not on the popover node itself, so the styling has to target those. */
+popover.options-popover {{
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}}
+
+popover.options-popover > contents {{
     background: {bg_css};
     border: 1px solid {border_css};
     border-radius: 14px;
     padding: 12px 16px;
     color: {text_color};
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}}
+
+popover.options-popover > arrow {{
+    background: {bg_css};
+    border: 1px solid {border_css};
 }}
 
 .popover-header {{
