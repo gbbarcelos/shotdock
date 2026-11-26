@@ -608,6 +608,20 @@ fn select_recording_target(is_area: bool) -> Option<RecordTarget> {
     }
 }
 
+/// Returns the monitor source of the default audio output (what you hear),
+/// e.g. `alsa_output.pci-0000_00_1f.3.analog-stereo.monitor`.
+fn system_audio_monitor() -> Option<String> {
+    let output = Command::new("pactl").arg("get-default-sink").output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let sink = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if sink.is_empty() {
+        return None;
+    }
+    Some(format!("{}.monitor", sink))
+}
+
 fn toggle_screen_recording(is_area: bool, config: &Config) {
     let runtime_dir = runtime::get_runtime_dir();
     let pid_file = runtime_dir.join("record.pid");
@@ -723,6 +737,26 @@ fn toggle_screen_recording(is_area: bool, config: &Config) {
                 "-r",
                 &fps,
             ]);
+        }
+
+        if config.record_system_audio {
+            match system_audio_monitor() {
+                Some(monitor) => {
+                    cmd.arg(format!("--audio={}", monitor));
+                }
+                None => {
+                    let _ = Command::new("notify-send")
+                        .args([
+                            "-a",
+                            "shotdock",
+                            "-t",
+                            "3000",
+                            "System Audio Unavailable",
+                            "Could not find the default audio output (pactl). Recording video only.",
+                        ])
+                        .spawn();
+                }
+            }
         }
 
         match target {

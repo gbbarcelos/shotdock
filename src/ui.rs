@@ -245,6 +245,17 @@ pub fn build_ui(app: &Application) {
     }
     pop_content.append(&chk_freeze);
 
+    let chk_audio = CheckButton::with_label("Record System Audio");
+    chk_audio.set_active(config.borrow().record_system_audio);
+    {
+        let config = config.clone();
+        chk_audio.connect_toggled(move |btn| {
+            config.borrow_mut().record_system_audio = btn.is_active();
+            config.borrow().save();
+        });
+    }
+    pop_content.append(&chk_audio);
+
     let lbl_canvas = Label::builder()
         .label("CANVAS BACKGROUND")
         .xalign(0.0)

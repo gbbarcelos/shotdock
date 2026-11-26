@@ -42,4 +42,5 @@ shotdock --record-area
 - **Signal**: `wf-recorder` is sent `SIGINT` to cleanly finalize the MP4 container.
 - **Clipboard**: File path to the `.mp4` is copied to clipboard.
 - **Default Directory**: `~/Videos/Recordings/`.
+- **System Audio**: Enabled by default; records what you hear (the monitor of the default output, via `pactl`). Toggle "Record System Audio" in the dock Options menu or set `record_system_audio` in `~/.config/shotdock/config.json`.
 - **PID File**: Tracked in `$XDG_RUNTIME_DIR/shotdock/record.pid`.

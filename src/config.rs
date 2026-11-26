@@ -66,6 +66,8 @@ pub struct Config {
     pub record_fps: u32,
     #[serde(default)]
     pub freeze: bool,
+    #[serde(default = "default_true")]
+    pub record_system_audio: bool,
 }
 
 fn default_fps() -> u32 {
@@ -93,6 +95,7 @@ impl Default for Config {
             studio_quality: true,
             record_fps: 60,
             freeze: false,
+            record_system_audio: true,
         }
     }
 }
@@ -137,6 +140,15 @@ mod tests {
         assert!(conf.studio_quality);
         assert_eq!(conf.record_fps, 60);
         assert_eq!(conf.canvas_theme, CanvasTheme::Transparent);
+        assert!(conf.record_system_audio);
+    }
+
+    #[test]
+    fn test_config_missing_audio_field_defaults_on() {
+        let mut value = serde_json::to_value(Config::default()).unwrap();
+        value.as_object_mut().unwrap().remove("record_system_audio");
+        let conf: Config = serde_json::from_value(value).unwrap();
+        assert!(conf.record_system_audio);
     }
 
     #[test]
