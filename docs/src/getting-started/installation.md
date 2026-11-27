@@ -24,15 +24,7 @@
 
 ## Package Manager Installation
 
-### Arch Linux (AUR)
-
-```sh
-# Using yay
-yay -S shotdock
-
-# Using paru
-paru -S shotdock
-```
+### Arch Linux
 
 Install recommended optional dependencies on Arch:
 ```sh

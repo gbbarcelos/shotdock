@@ -4,23 +4,29 @@ Example keybindings for Wayland compositors.
 
 ---
 
-## Hyprland (`hyprland.conf`)
+## Hyprland (`hyprland.lua`)
 
-```ini
-# Screenshots
-bind = SUPER, P, exec, shotdock -a
-bind = SUPER CTRL, P, exec, shotdock -a --freeze
-bind = SUPER ALT, P, exec, shotdock -w
-bind = , Print, exec, shotdock -p
+```lua
+local exec = hl.dsp.exec_cmd
 
-# Utilities
-bind = SUPER CTRL, T, exec, shotdock -t
-bind = SUPER, R, exec, shotdock -r
-bind = SUPER SHIFT, D, exec, shotdock
+-- Screenshots
+hl.bind("SUPER + P", exec("shotdock -a"))
+hl.bind("SUPER + CTRL + P", exec("shotdock -a --freeze"))
+hl.bind("SUPER + ALT + P", exec("shotdock -w"))
+hl.bind("Print", exec("shotdock -p"))
 
-# Floating dock blur rules
-layerrule = blur, shotdock
-layerrule = ignorezero, shotdock
+-- Utilities
+hl.bind("SUPER + CTRL + T", exec("shotdock -t"))
+hl.bind("SUPER + R", exec("shotdock -r"))
+hl.bind("SUPER + SHIFT + D", exec("shotdock"))
+
+-- Floating dock blur rules
+hl.layer_rule({
+    name = "shotdock-blur",
+    match = { namespace = "^shotdock$" },
+    blur = true,
+    ignore_alpha = 0,
+})
 ```
 
 ---
