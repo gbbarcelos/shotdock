@@ -39,17 +39,17 @@ yay -S shotdock
 
 ### Pre-compiled Binary (Linux x86_64)
 
-Download the standalone binary from the [latest GitHub Release](https://github.com/sirrryasir/shotdock/releases/latest):
+Download the standalone binary from the [latest GitHub Release](https://github.com/gbbarcelos/shotdock/releases/latest):
 
 ```sh
-tar -xzf shotdock-v0.1.4-x86_64-linux.tar.gz
+tar -xzf shotdock-v0.1.5-x86_64-linux.tar.gz
 sudo install -Dm755 shotdock /usr/local/bin/shotdock
 ```
 
 ### From Source
 
 ```sh
-git clone https://github.com/sirrryasir/shotdock.git
+git clone https://github.com/gbbarcelos/shotdock.git
 cd shotdock
 cargo build --release
 sudo install -Dm755 target/release/shotdock /usr/local/bin/shotdock

@@ -41,10 +41,10 @@ sudo pacman -S hyprpicker tesseract tesseract-data-eng wf-recorder swappy rofi
 
 ### Pre-compiled Binary (Generic Linux x86_64)
 
-Download the standalone tarball from [GitHub Releases](https://github.com/sirrryasir/shotdock/releases/latest):
+Download the standalone tarball from [GitHub Releases](https://github.com/gbbarcelos/shotdock/releases/latest):
 
 ```sh
-tar -xzf shotdock-v0.1.4-x86_64-linux.tar.gz
+tar -xzf shotdock-v0.1.5-x86_64-linux.tar.gz
 sudo install -Dm755 shotdock /usr/local/bin/shotdock
 ```
 
@@ -61,7 +61,7 @@ sudo dnf install gtk4-devel gtk4-layer-shell-devel grim slurp ImageMagick wl-cli
 Ensure Rust stable is installed:
 
 ```sh
-git clone https://github.com/sirrryasir/shotdock.git
+git clone https://github.com/gbbarcelos/shotdock.git
 cd shotdock
 cargo build --release
 sudo install -Dm755 target/release/shotdock /usr/local/bin/shotdock
